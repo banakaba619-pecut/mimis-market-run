@@ -1,4 +1,4 @@
-# Mimi's Market Run: 1 cat, 36 cards, 12 stalls, 3 lanes, 1 boss
+# Mimi's Market Run: 1 cat, 36 cards, 12 relics, 9 foes, 3 lanes, 12 stalls, 1 boss
 
 [![make.fun bounty](https://make.fun/badge/best-roguelike-deckbuilder-game-20261212-1600.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261212-1600)
 [![rank](https://make.fun/badge/best-roguelike-deckbuilder-game-20261212-1600/banakaba619-pecut/mimis-market-run/rank.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261212-1600)
@@ -21,7 +21,8 @@ upgrades — and combat on **3 lanes**.
   status chips (WEAK / VULN / STR / BLOCK) keep the whole plan readable, and
   a live SCORE box in the top bar tracks the final-score formula.
 - **Sambal Heat.** Chili cards raise Heat 0–10 on a chili-pip meter with a
-  live math line (*"Heat 7/10 -> BURST 14 dmg all lanes"*). **Sambal Burst**
+  live math line (*"Heat 7/10 -> BURST 14 dmg — LETHAL vs Warehouse Rat!"* —
+  the forecast honours VULN x1.5 and enemy block exactly). **Sambal Burst**
   cashes out for Heat x2 damage to every lane — but at Heat 10 you
   **overheat** and burn. Timing the cash-out is the run's heartbeat.
 - **Runs differ.** Seeded branching map, 36-card pool in 4 rarities (common / uncommon / rare / epic) with

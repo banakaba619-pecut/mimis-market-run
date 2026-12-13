@@ -116,7 +116,7 @@ MMR.Render = (function makeRender() {
   function drawBanner(g) {
     g.fillStyle = '#3a2410'; g.fillRect(0, 57, 1280, 47);
     const line = G.combat ? E.planningLine() : G.msg;
-    text(g, line, 16, 81, line.length > 58 ? 20 : 23.5, '#ffe9a8');
+    text(g, line, 16, 81, line.length > 52 ? 20 : 23.5, '#ffe9a8');
     // progress strip: 12 stalls to the boss (criterion-1 map, in-frame)
     const x0 = 972, dx = 24.5;
     text(g, 'ROAD TO BOSS STALL', x0, 68, 12.5, '#ffd23f');
@@ -170,7 +170,11 @@ MMR.Render = (function makeRender() {
     text(g, 'SAMBAL HEAT', 16, 484, 21, '#c1121f');
     for (let i = 0; i < 10; i++) A.chiliPip(g, 196 + i * 34, 483, 0.95, i < C.heat);
     const burstDmg = C.heat * 2 + (E.hasRelic('ulekan') ? 5 : 0);
-    const math = C.heat >= 10
+    const bf = E.burstForecast();
+    const math = bf && bf.kills.length
+      ? 'Heat ' + C.heat + '/10 BURST x2 = ' + burstDmg +
+        ' — LETHAL vs ' + bf.kills.map(e => e.name).join(' + ') + '!'
+      : C.heat >= 10
       ? 'Heat 10/10 OVERHEAT! BURST x2 = ' + burstDmg + ' dmg all lanes — or burn 4!'
       : 'Heat ' + C.heat + '/10 -> BURST x2 = ' + burstDmg + ' dmg all lanes' +
         (C.heat >= 7 ? ' — cash out?' : ' (chili cards raise Heat)');

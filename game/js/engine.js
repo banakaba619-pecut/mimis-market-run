@@ -207,6 +207,20 @@ MMR.Engine = (function makeEngine() {
     if (it.k === 'all') return [0, 1, 2];
     return [];
   }
+  // Burst forecast: exact cash-out damage and which foes it kills,
+  // honouring VULN x1.5 and enemy block exactly as damageEnemy does.
+  // Only claimed when Sambal Burst is actually in hand and affordable.
+  function burstForecast() {
+    const C = G.combat;
+    if (!C || C.heat <= 0) return null;
+    const card = C.hand.find(c => MMR.CARD_BY_ID[c.id].fx.burst);
+    if (!card || C.energy < MMR.cardCost(MMR.CARD_BY_ID[card.id], card.up)) return null;
+    const dmg = C.heat * MMR.upFx(MMR.CARD_BY_ID[card.id], card.up).burst +
+      (hasRelic('ulekan') ? 5 : 0);
+    const kills = C.enemies.filter(e => e.hp > 0 &&
+      (e.vuln > 0 ? Math.floor(dmg * 1.5) : dmg) - e.block >= e.hp);
+    return { dmg, kills };
+  }
   // The planning banner: worst incoming hit on Mimi's lane vs her block.
   function planningLine() {
     const C = G.combat;
@@ -227,6 +241,13 @@ MMR.Engine = (function makeEngine() {
     }
     const blk = C.block[C.lane];
     const take = Math.max(0, worst.dmg - blk);
+    const bf = burstForecast();
+    if (bf && bf.kills.length) {
+      const short = bf.kills.map(e => e.name.split(' ').pop()).join(' + ');
+      return 'Incoming ' + worst.dmg + ' vs Block ' + blk +
+        (take > 0 ? ' — take ' + take + ', or BURST kills ' + short + '!'
+                  : ' — blocked, and BURST kills ' + short + '!');
+    }
     return 'Incoming ' + worst.dmg + ' in Lane ' + (C.lane + 1) + ' vs Block ' + blk +
       (take > 0 ? ' — move or take ' + take + '!' : ' — fully blocked, nice.');
   }
@@ -564,7 +585,7 @@ MMR.Engine = (function makeEngine() {
 
   return { G, rng, ri, pick, shuffle, newRun, reachable, enterNode, afterNode,
     startCombat, drawCards, intentOf, forecastOf, intentDamage, intentLanes,
-    planningLine, playCard, endTurn, hurtMimi, moveMimi, gainHeat, say,
+    planningLine, burstForecast, playCard, endTurn, hurtMimi, moveMimi, gainHeat, say,
     floater, burstFx, hasRelic, openDraft, takeDraft, gainRelic, openShop,
     shopBuy, restChoice, eventChoice, usePotion, finalScore, checkCombatEnd };
 })();
