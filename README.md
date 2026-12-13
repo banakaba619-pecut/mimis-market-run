@@ -17,12 +17,14 @@ upgrades — and combat on **3 lanes**.
   planning banner does the math: *"Incoming 11 in Lane 2 vs Block 6 — move
   or take 5!"* If Mimi is not in the targeted lane, the attack whiffs.
   Cards strike one enemy, sweep a whole lane, hit all lanes, block a lane,
-  or move Mimi between lanes.
+  or move Mimi between lanes. Per-lane INCOMING forecast chips and coloured
+  status chips (WEAK / VULN / STR / BLOCK) keep the whole plan readable, and
+  a live SCORE box in the top bar tracks the final-score formula.
 - **Sambal Heat.** Chili cards raise Heat 0–10 on a chili-pip meter with a
   live math line (*"Heat 7/10 -> BURST 14 dmg all lanes"*). **Sambal Burst**
   cashes out for Heat x2 damage to every lane — but at Heat 10 you
   **overheat** and burn. Timing the cash-out is the run's heartbeat.
-- **Runs differ.** Seeded branching map, 36-card pool in 3 rarities with
+- **Runs differ.** Seeded branching map, 36-card pool in 4 rarities (common / uncommon / rare / epic) with
   upgrades, 9 enemy kinds (warehouse rats, loose chickens, parking touts,
   a Rival Auntie elite, and **PAK BOSS STALL** with a Phase II), events,
   a shop with removal/upgrades, and 3 difficulties (SANTAI / PASAR PAGI /

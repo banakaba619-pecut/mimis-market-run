@@ -31,11 +31,14 @@ MMR.Art = (function makeArt() {
   }
   function shadow(g, x, y, rx) { ellipse(g, x, y, rx, rx * 0.24, 'rgba(70,38,8,0.38)'); ellipse(g, x, y, rx * 0.62, rx * 0.15, 'rgba(70,38,8,0.30)'); }
 
-  // Mimi: sitting orange tabby, teal collar with bell, striped tail up.
-  function drawMimi(g, x, y, s, t, hurtFlash) {
-    const bob = Math.sin(t * 2.4) * 2.2;
+  // Mimi: orange tabby, teal collar with bell, striped tail up. In combat
+  // she fights in an attack pose: leaned in, one paw raised mid-swipe.
+  function drawMimi(g, x, y, s, t, hurtFlash, pose) {
+    const attack = pose === 'attack';
+    const bob = attack ? Math.sin(t * 5) * 2.6 : Math.sin(t * 2.4) * 2.2;
     shadow(g, x, y + 58 * s, 52 * s);
-    g.save(); g.translate(x, y + bob); g.scale(s, s);
+    g.save(); g.translate(x + (attack ? 7 * s : 0), y + bob); g.scale(s, s);
+    if (attack) g.rotate(0.07);
     const fur = hurtFlash ? '#ff9d8a' : '#f59a3c', dark = '#d97716', cream = '#fff1d6';
     // tail
     g.strokeStyle = fur; g.lineWidth = 15; g.lineCap = 'round';
@@ -49,6 +52,23 @@ MMR.Art = (function makeArt() {
     ellipse(g, 4, 34, 24, 26, cream);
     ellipse(g, -20, 58, 15, 8, fur, INK);
     ellipse(g, 24, 58, 15, 8, fur, INK);
+    if (attack) {
+      // front paw raised toward the foe, claws out, swipe arcs behind it
+      const sway = Math.sin(t * 5) * 4;
+      g.strokeStyle = fur; g.lineWidth = 15; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(26, 34);
+      g.quadraticCurveTo(52, 22 + sway, 62, -2 + sway); g.stroke();
+      ellipse(g, 64, -6 + sway, 13, 11, fur, INK);
+      g.strokeStyle = '#fff7e6'; g.lineWidth = 3.4;
+      for (const dy of [-12, -5, 2]) {
+        g.beginPath(); g.moveTo(74, dy + sway);
+        g.quadraticCurveTo(84, dy + 2 + sway, 86, dy + 8 + sway); g.stroke();
+      }
+      g.strokeStyle = 'rgba(255,247,230,0.85)'; g.lineWidth = 4;
+      for (const r of [30, 42]) {
+        g.beginPath(); g.arc(38, 6 + sway, r, -0.9, 0.25); g.stroke();
+      }
+    }
     g.strokeStyle = dark; g.lineWidth = 5;
     for (const sx of [-30, -36, 34]) {
       g.beginPath(); g.moveTo(sx, 12); g.lineTo(sx + (sx < 0 ? -4 : 4), 26); g.stroke();
@@ -64,7 +84,7 @@ MMR.Art = (function makeArt() {
       g.beginPath(); g.moveTo(sx, -58); g.lineTo(sx, -44); g.stroke();
     }
     ellipse(g, 0, -12, 19, 13, cream);
-    eye(g, -15, -32, 6.4); eye(g, 15, -32, 6.4);
+    eye(g, -15, -32, 6.4, attack); eye(g, 15, -32, 6.4, attack);
     tri(g, -4, -20, 4, -20, 0, -14, '#e2607a', INK);
     g.strokeStyle = INK; g.lineWidth = 2.4;
     g.beginPath(); g.moveTo(0, -14); g.quadraticCurveTo(-5, -8, -11, -11); g.stroke();
@@ -389,5 +409,22 @@ MMR.Art = (function makeArt() {
     }
   }
 
-  return { rr, ellipse, tri, shadow, drawMimi, drawEnemy, drawIcon, chiliPip, stall, INK };
+  // Background shopper silhouette: head, shoulders, shopping bag. Drawn
+  // washed-out by the caller so the crowd never fights the fighters.
+  function shopper(g, x, y, s, color, flip) {
+    g.save(); g.translate(x, y); g.scale((flip ? -1 : 1) * s, s);
+    g.fillStyle = color;
+    ellipse(g, 0, -52, 13, 14, color);
+    g.beginPath(); g.arc(0, -58, 15, Math.PI, 0); g.fill(); // hat brim
+    g.beginPath();
+    g.moveTo(-17, 26); g.quadraticCurveTo(-19, -26, -9, -38);
+    g.lineTo(9, -38); g.quadraticCurveTo(19, -26, 17, 26);
+    g.closePath(); g.fill();
+    rr(g, 16, -6, 17, 24, 3); g.fill(); // shopping bag
+    g.strokeStyle = color; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(12, -24); g.lineTo(22, -8); g.stroke();
+    g.restore();
+  }
+
+  return { rr, ellipse, tri, shadow, drawMimi, drawEnemy, drawIcon, chiliPip, stall, shopper, INK };
 })();

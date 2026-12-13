@@ -441,8 +441,8 @@ MMR.Engine = (function makeEngine() {
   // ---- rewards / shop / rest / event -----------------------------------
   function randomCard(rarBias) {
     const r = rng();
-    const rar = rarBias === 'rare' ? (r < 0.7 ? 'R' : 'E')
-      : r < 0.62 ? 'C' : r < 0.92 ? 'R' : 'E';
+    const rar = rarBias === 'rare' ? (r < 0.35 ? 'U' : r < 0.8 ? 'R' : 'E')
+      : r < 0.55 ? 'C' : r < 0.82 ? 'U' : r < 0.95 ? 'R' : 'E';
     return pick(D.CARDS.filter(c => c.rar === rar));
   }
   function openDraft(gold, elite) {
@@ -484,7 +484,7 @@ MMR.Engine = (function makeEngine() {
       const c = randomCard(null);
       if (!cards.some(x => x.id === c.id)) {
         cards.push({ id: c.id, up: rng() < 0.25,
-          price: price(c.rar === 'E' ? 150 : c.rar === 'R' ? 95 : 55) });
+          price: price(c.rar === 'E' ? 150 : c.rar === 'R' ? 95 : c.rar === 'U' ? 75 : 55) });
       }
     }
     const pool = D.RELICS.filter(r => !hasRelic(r.id));

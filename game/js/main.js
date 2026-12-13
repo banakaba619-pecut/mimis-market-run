@@ -15,7 +15,7 @@
     return ['paw', 'paw', 'guard', 'guard', 'hop', 'nibble', 'burst', 'scratch',
       'toss', 'crate', 'sweep', 'pinch', 'catnip', 'mortar', 'umbrella',
       'haggle', 'dash', 'shove', 'snack', 'awning', 'zoomies']
-      .map((id, i) => ({ id, up: i === 0 || i === 13 }));
+      .map((id, i) => ({ id, up: i === 0 || i === 8 || i === 13 }));
   }
   function markPath(stall) {
     for (let r = 0; r < stall - 1; r++) {
@@ -27,6 +27,7 @@
   function scenarioCover() {
     E.newRun(1, 20261213);
     G.deck = midRunDeck(); G.hp = 54; G.gold = 143;
+    G.score = 640; G.kills = 15;
     G.relics = ['wajan', 'payung', 'kalung', 'termos'];
     G.potions = [{ id: 'sambalshot' }, { id: 'fishoil' }];
     markPath(8);
@@ -34,14 +35,14 @@
     E.startCombat(true, false, ['chicken', 'tout', 'rat']);
     const C = G.combat;
     const [chicken, tout, rat] = C.enemies;
-    chicken.lane = 0; chicken.hp = 18; chicken.max = 31; chicken.idx = 0;
+    chicken.lane = 0; chicken.hp = 18; chicken.max = 31; chicken.idx = 0; chicken.weak = 2;
     tout.lane = 1; tout.hp = 44; tout.max = 68; tout.idx = 0;
     tout.elite = true; tout.weak = 0; tout.block = 0;
     rat.lane = 2; rat.hp = 21; rat.max = 38; rat.idx = 0; rat.vuln = 2;
     C.lane = 1; C.turn = 4; C.energy = 3; C.heat = 7;
     C.block = [0, 6, 0]; C.str = 0;
-    C.hand = [{ id: 'paw', up: true }, { id: 'guard', up: false },
-      { id: 'hop', up: false }, { id: 'toss', up: false },
+    C.hand = [{ id: 'paw', up: true }, { id: 'hop', up: false },
+      { id: 'toss', up: true }, { id: 'mortar', up: true },
       { id: 'burst', up: false }];
     C.drawPile = G.deck.slice(0, 8);
     C.discard = G.deck.slice(8, 15);
@@ -60,6 +61,7 @@
   function scenarioMap() {
     E.newRun(1, 20261213);
     G.deck = midRunDeck(); G.hp = 54; G.gold = 143;
+    G.score = 640; G.kills = 15;
     G.relics = ['wajan', 'payung', 'kalung', 'termos'];
     markPath(8);
     G.screen = 'map';
@@ -67,7 +69,7 @@
   }
   function scenarioShop() {
     E.newRun(1, 20261214);
-    G.deck = midRunDeck(); G.hp = 54; G.gold = 186;
+    G.deck = midRunDeck(); G.hp = 54; G.gold = 186; G.score = 720; G.kills = 17;
     G.relics = ['wajan', 'payung', 'kalung'];
     markPath(9);
     E.openShop();
@@ -84,7 +86,7 @@
     E.newRun(1, 20261215);
     G.deck = midRunDeck().concat([{ id: 'inferno', up: false },
       { id: 'feast', up: false }, { id: 'barricade', up: true }]);
-    G.maxHp = 82; G.hp = 38; G.gold = 87;
+    G.maxHp = 82; G.hp = 38; G.gold = 87; G.score = 1180; G.kills = 26;
     G.relics = ['wajan', 'payung', 'kalung', 'termos', 'pita', 'sendok'];
     G.potions = [{ id: 'icedtea' }, { id: 'fishoil' }];
     markPath(12);
@@ -94,8 +96,8 @@
     const [boss, crow, imp] = C.enemies;
     boss.lane = 1; boss.hp = 74; boss.max = 188; boss.idx = 0;
     boss.phase = 2; boss.str = 2;
-    crow.lane = 0; crow.hp = 16; crow.max = 40; crow.idx = 1;
-    imp.lane = 2; imp.hp = 22; imp.max = 44; imp.idx = 0;
+    crow.lane = 0; crow.hp = 16; crow.max = 40; crow.idx = 1; crow.vuln = 1;
+    imp.lane = 2; imp.hp = 22; imp.max = 44; imp.idx = 0; imp.weak = 1;
     C.lane = 1; C.turn = 6; C.energy = 3; C.heat = 9;
     C.block = [4, 8, 4]; C.str = 2;
     C.hand = [{ id: 'inferno', up: false }, { id: 'umbrella', up: false },

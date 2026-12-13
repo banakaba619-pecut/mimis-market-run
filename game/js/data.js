@@ -5,7 +5,7 @@
 'use strict';
 const MMR = window.MMR = {};
 
-// Card fields: cost, type (ATK/SKL/PWR), rarity (C/R/E), target mode and an
+// Card fields: cost, type (ATK/SKL/PWR), rarity (C/U/R/E), target mode and an
 // fx bag the engine reads: dmg/hits (one enemy), laneDmg (every enemy in a
 // lane), allDmg (every enemy), burst (damage = heat x burst, all lanes,
 // heat resets), block (Mimi's lane), blockAll (each lane), heat, draw,
@@ -28,20 +28,22 @@ MMR.CARDS = [
   { id: 'sweep',    name: 'Tail Sweep',     cost: 1, type: 'ATK', rar: 'C', icon: 'tail',    target: 'lane',  fx: { laneDmg: 6 } },
   { id: 'awning',   name: 'Awning Cover',   cost: 1, type: 'SKL', rar: 'C', icon: 'umbrella', target: 'lane', fx: { blockLane: 9 } },
   { id: 'yowl',     name: 'Morning Yowl',   cost: 1, type: 'SKL', rar: 'C', icon: 'bell',    target: 'self',  fx: { weakAll: 1, draw: 1 } },
-  // ---- rares: the synergy engine --------------------------------------
+  // ---- rares: build-arounds (purple) -----------------------------------
   { id: 'burst',    name: 'Sambal Burst',   cost: 1, type: 'ATK', rar: 'R', icon: 'burst',   target: 'all',   fx: { burst: 2 } },
-  { id: 'skewer',   name: 'Satay Skewers',  cost: 2, type: 'ATK', rar: 'R', icon: 'skewer',  target: 'lane',  fx: { laneDmg: 10, heat: 1 } },
-  { id: 'umbrella', name: 'Stall Umbrella', cost: 2, type: 'SKL', rar: 'R', icon: 'umbrella', target: 'self', fx: { block: 14, draw: 1 } },
-  { id: 'mortar',   name: 'Mortar Pound',   cost: 2, type: 'ATK', rar: 'R', icon: 'mortar',  target: 'enemy', fx: { dmg: 13, vuln: 2 } },
-  { id: 'catnip',   name: 'Catnip Rush',    cost: 1, type: 'SKL', rar: 'R', icon: 'leaf',    target: 'self',  fx: { draw: 3, heat: 1 } },
-  { id: 'haggle',   name: 'Hard Haggle',    cost: 1, type: 'SKL', rar: 'R', icon: 'coin',    target: 'enemy', fx: { weak: 2, gold: 9 } },
+  // ---- uncommons: the synergy engine (blue) ----------------------------
+  { id: 'skewer',   name: 'Satay Skewers',  cost: 2, type: 'ATK', rar: 'U', icon: 'skewer',  target: 'lane',  fx: { laneDmg: 10, heat: 1 } },
+  { id: 'umbrella', name: 'Stall Umbrella', cost: 2, type: 'SKL', rar: 'U', icon: 'umbrella', target: 'self', fx: { block: 14, draw: 1 } },
+  { id: 'mortar',   name: 'Mortar Pound',   cost: 2, type: 'ATK', rar: 'U', icon: 'mortar',  target: 'enemy', fx: { dmg: 13, vuln: 2 } },
+  { id: 'catnip',   name: 'Catnip Rush',    cost: 1, type: 'SKL', rar: 'U', icon: 'leaf',    target: 'self',  fx: { draw: 3, heat: 1 } },
+  { id: 'haggle',   name: 'Hard Haggle',    cost: 1, type: 'SKL', rar: 'U', icon: 'coin',    target: 'enemy', fx: { weak: 2, gold: 9 } },
+  // ---- rares (continued) -------------------------------------------------
   { id: 'storm',    name: 'Spice Storm',    cost: 2, type: 'ATK', rar: 'R', icon: 'chili',   target: 'all',   fx: { allDmg: 6, heat: 3 } },
   { id: 'nap',      name: 'Power Nap',      cost: 2, type: 'SKL', rar: 'R', icon: 'moon',    target: 'self',  fx: { heal: 11, exhaust: 1 } },
   { id: 'sharpen',  name: 'Claw Sharpen',   cost: 1, type: 'PWR', rar: 'R', icon: 'claw',    target: 'self',  fx: { str: 2 } },
   { id: 'apron',    name: 'Apron Armor',    cost: 1, type: 'PWR', rar: 'R', icon: 'apron',   target: 'self',  fx: { blockTurn: 3 } },
   { id: 'bigbasket', name: 'Big Basket',    cost: 1, type: 'SKL', rar: 'R', icon: 'basket',  target: 'self',  fx: { block: 10, retain: 1 } },
-  { id: 'sambaljar', name: 'Sambal Jar',    cost: 1, type: 'SKL', rar: 'R', icon: 'jar',     target: 'self',  fx: { heat: 4, exhaust: 1 } },
-  { id: 'zoomies',  name: 'Zoomies',        cost: 0, type: 'SKL', rar: 'R', icon: 'hop',     target: 'lane',  fx: { move: 1, energy: 1, draw: 1, exhaust: 1 } },
+  { id: 'sambaljar', name: 'Sambal Jar',    cost: 1, type: 'SKL', rar: 'U', icon: 'jar',     target: 'self',  fx: { heat: 4, exhaust: 1 } },
+  { id: 'zoomies',  name: 'Zoomies',        cost: 0, type: 'SKL', rar: 'U', icon: 'hop',     target: 'lane',  fx: { move: 1, energy: 1, draw: 1, exhaust: 1 } },
   { id: 'triple',   name: 'Triple Scratch', cost: 2, type: 'ATK', rar: 'R', icon: 'claw',    target: 'enemy', fx: { dmg: 5, hits: 3 } },
   { id: 'barricade', name: 'Stall Barricade', cost: 2, type: 'SKL', rar: 'R', icon: 'crate', target: 'self',  fx: { blockAll: 9 } },
   // ---- epics: run-enders ----------------------------------------------

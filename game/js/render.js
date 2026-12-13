@@ -46,46 +46,67 @@ MMR.Render = (function makeRender() {
     }
   }
 
+  const MODE_LABEL = ['SANTAI \u00b7 EASY', 'PASAR PAGI \u00b7 NORMAL',
+    'MORNING RUSH \u00b7 x3'];
   function drawTopBar(g) {
     g.fillStyle = '#fff7e6'; g.fillRect(0, 0, 1280, 56);
     g.fillStyle = '#e63946'; g.fillRect(0, 54, 1280, 3);
-    text(g, "MIMI'S MARKET RUN", 8, 29, 12.8, '#b23a1d');
-    pill(g, 152, 9, 118, 38, '#0e9594', '#0a6e6d');
-    text(g, 'STALL ' + Math.max(1, G.stall) + ' OF 12', 211, 29, 16, '#fff', 'center');
+    text(g, "MIMI'S", 8, 17, 15, '#b23a1d');
+    text(g, 'MARKET RUN', 8, 38, 11.5, '#b23a1d');
+    // stall + difficulty mode pill (two lines, one pill)
+    pill(g, 86, 5, 152, 46, '#0e9594', '#0a6e6d');
+    text(g, 'STALL ' + Math.max(1, G.stall) + ' OF 12', 162, 19, 16.5, '#fff', 'center');
+    text(g, MODE_LABEL[G.diff.id] || G.diff.name, 162, 40, 11.5, '#ffe9a8', 'center');
     // HP bar
-    pill(g, 276, 9, 142, 38, '#fde8e8', '#c1121f');
-    const hpw = 134 * Math.max(0, G.hp / G.maxHp);
-    A.rr(g, 280, 13, Math.max(0, hpw), 30, 15); g.fillStyle = '#e63946'; g.fill();
+    pill(g, 244, 9, 132, 38, '#fde8e8', '#c1121f');
+    const hpw = 124 * Math.max(0, G.hp / G.maxHp);
+    A.rr(g, 248, 13, Math.max(0, hpw), 30, 15); g.fillStyle = '#e63946'; g.fill();
     font(g, 18); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 4; g.strokeStyle = 'rgba(90,10,20,0.85)';
-    g.strokeText('HP ' + G.hp + '/' + G.maxHp, 347, 29);
-    g.fillStyle = '#fff'; g.fillText('HP ' + G.hp + '/' + G.maxHp, 347, 29);
-    pill(g, 424, 9, 86, 38, '#fff3c4', '#d9a400');
-    A.drawIcon(g, 'coin', 444, 28, 0.55);
-    text(g, String(G.gold), 464, 29, 19, '#8a5a00');
-    pill(g, 516, 9, 92, 38, '#e6f4f1', '#0e9594');
-    text(g, 'DECK ' + G.deck.length, 562, 29, 17, '#0a5c5b', 'center');
+    g.strokeText('HP ' + G.hp + '/' + G.maxHp, 310, 29);
+    g.fillStyle = '#fff'; g.fillText('HP ' + G.hp + '/' + G.maxHp, 310, 29);
+    pill(g, 382, 9, 78, 38, '#fff3c4', '#d9a400');
+    A.drawIcon(g, 'coin', 401, 28, 0.55);
+    text(g, String(G.gold), 420, 29, 19, '#8a5a00');
+    pill(g, 466, 9, 82, 38, '#e6f4f1', '#0e9594');
+    text(g, 'DECK ' + G.deck.length, 507, 29, 17, '#0a5c5b', 'center');
+    // live SCORE box: same finalScore() the end screen breaks down
+    pill(g, 554, 5, 116, 46, '#3a2410', '#ffd23f');
+    text(g, 'SCORE', 612, 17, 11.5, '#ffd23f', 'center');
+    text(g, E.finalScore().toLocaleString('en-US'), 612, 38, 19, '#fff7e6', 'center');
     // FULL relic row: every owned relic, icon + name, auto-shrunk to fit
-    // the space before the objective — never a truncated "+N relics".
-    const rx0 = 614, avail = 1112 - rx0;
+    // the space before the objective \u2014 never a truncated "+N relics".
+    const rx0 = 676, avail = 1112 - rx0;
     if (!G.relics.length) {
-      text(g, 'RELICS: none yet — beat elites!', rx0 + 4, 29, 14.5, '#8a7a5f');
+      text(g, 'RELICS: none yet \u2014 beat elites!', rx0 + 4, 29, 14.5, '#8a7a5f');
     } else {
-      let fs = 13.5, widths = [], total = 0;
-      for (; fs >= 9; fs -= 0.5) {
-        font(g, fs);
-        widths = G.relics.map((id) =>
-          g.measureText(MMR.RELIC_BY_ID[id].name).width + fs * 2.7);
-        total = widths.reduce((a, b) => a + b, 0) + (widths.length - 1) * 6;
-        if (total <= avail) break;
+      // one row if it fits at a readable size, else two stacked rows
+      const measure = (fs) => G.relics.map((id) =>
+        g.measureText(MMR.RELIC_BY_ID[id].name).width + fs * 2.7);
+      let fs = 13.5, widths = [], rows = 1;
+      for (; fs >= 11; fs -= 0.5) {
+        font(g, fs); widths = measure(fs);
+        if (widths.reduce((a, b) => a + b, 0) + (widths.length - 1) * 6 <= avail) break;
       }
-      let rx = rx0;
+      if (fs < 11) {
+        rows = 2;
+        const per = Math.ceil(G.relics.length / 2);
+        for (fs = 11.5; fs >= 9; fs -= 0.5) {
+          font(g, fs); widths = measure(fs);
+          const rowW = (a) => a.reduce((x, y) => x + y, 0) + (a.length - 1) * 6;
+          if (Math.max(rowW(widths.slice(0, per)), rowW(widths.slice(per))) <= avail) break;
+        }
+      }
+      const per = rows === 1 ? G.relics.length : Math.ceil(G.relics.length / 2);
       G.relics.forEach((id, i) => {
         const r = MMR.RELIC_BY_ID[id], w = widths[i];
-        pill(g, rx, 11, w, 34, '#f3e8ff', '#7b5ea7');
-        A.drawIcon(g, r.icon, rx + fs * 1.05, 28, fs / 27);
-        text(g, r.name, rx + fs * 1.95, 29, fs, '#4a2d6b');
-        rx += w + 6;
+        const row = Math.floor(i / per), col = i % per;
+        let rx = rx0;
+        for (let j = row * per; j < i; j++) rx += widths[j] + 6;
+        const ry = rows === 1 ? 11 : 6 + row * 23, rh = rows === 1 ? 34 : 20;
+        pill(g, rx, ry, w, rh, '#f3e8ff', '#7b5ea7');
+        A.drawIcon(g, r.icon, rx + fs * 1.05, ry + rh / 2, fs / 27);
+        text(g, r.name, rx + fs * 1.95, ry + rh / 2 + 1, fs, '#4a2d6b');
       });
     }
     text(g, 'Beat the Boss Stall ->', 1268, 19, 14.5, '#b23a1d', 'right');
@@ -157,8 +178,8 @@ MMR.Render = (function makeRender() {
     text(g, 'OVERHEAT at 10!', 1264, 484, 17, '#c1121f', 'right');
   }
 
-  const RAR_COLOR = { C: '#5f8d6e', R: '#7b5ea7', E: '#e85d04' };
-  const RAR_NAME = { C: 'COMMON', R: 'RARE', E: 'EPIC' };
+  const RAR_COLOR = { C: '#5f8d6e', U: '#1d6fa5', R: '#7b5ea7', E: '#e85d04' };
+  const RAR_NAME = { C: 'COMMON', U: 'UNCOMMON', R: 'RARE', E: 'EPIC' };
   function drawCard(g, x, y, w, h, card, opts) {
     opts = opts || {};
     const def = MMR.CARD_BY_ID[card.id];
@@ -236,6 +257,11 @@ MMR.Render = (function makeRender() {
       g.restore();
       pill(g, 408, y + 30, 168, 27, 'rgba(255,247,230,0.88)', LANE_ACCENT[lane]);
       text(g, LANE_SIGNS[lane], 492, y + 44, 14.5, LANE_ACCENT[lane], 'center');
+      // shopper crowd silhouettes (background only, washed into the tint)
+      g.save(); g.globalAlpha = 0.20;
+      A.shopper(g, 612, y + 86, 0.62, LANE_ACCENT[lane], lane % 2 === 0);
+      A.shopper(g, 1096, y + 88, 0.56, LANE_ACCENT[lane], lane % 2 === 1);
+      g.restore();
       // strong divider lines so the 3-lane geometry reads at 768x480
       g.fillStyle = '#5a3a14'; g.fillRect(0, y + LANE_H - 5, 1280, 5);
       g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(0, y + LANE_H - 8, 1280, 3);
@@ -260,6 +286,15 @@ MMR.Render = (function makeRender() {
       pill(g, 10, y + LANE_H - 38, 118, 30, blk > 0 ? '#4361ee' : 'rgba(255,255,255,0.55)',
         blk > 0 ? '#fff' : 'rgba(58,36,16,0.4)');
       text(g, 'BLOCK ' + blk, 69, y + LANE_H - 22, 16.5, blk > 0 ? '#fff' : '#8a7a5f', 'center');
+      // per-lane incoming forecast: total telegraphed damage aimed here
+      let incoming = 0;
+      for (const e of C.enemies) {
+        if (e.hp > 0 && E.intentLanes(e).includes(lane)) incoming += E.intentDamage(e);
+      }
+      const inLabel = incoming > 0 ? 'INCOMING ' + incoming : 'SAFE \u00b7 IN 0';
+      pill(g, 10, y + 43, 154, 28, incoming > blk ? '#c1121f'
+        : incoming > 0 ? '#e85d04' : '#2d7a35', '#fff');
+      text(g, inLabel, 87, y + 58, 15.5, '#fff', 'center');
       MMR.Layout.lanes.push({ lane, y, h: LANE_H });
     }
     // stall awnings peeking at lane ends (decoration, subordinate)
@@ -280,7 +315,7 @@ MMR.Render = (function makeRender() {
 
     // Mimi
     const my = LANE_Y[C.lane] + 60;
-    A.drawMimi(g, 232, my, 0.94, G.time, false);
+    A.drawMimi(g, 232, my, 0.94, G.time, false, 'attack');
     pill(g, 146, my - 82, 104, 30, '#0e9594', '#fff');
     text(g, 'YOU · MIMI', 198, my - 66, 16, '#fff', 'center');
     if (C.str > 0) {
@@ -312,21 +347,31 @@ MMR.Render = (function makeRender() {
       }
       A.drawEnemy(g, e.kind, ex, ey, scale, G.time, e.flash > 0);
       intentPill(g, e, ex, ey - (e.boss ? 84 : 68));
-      // one name + HP + status bar under the feet, inside the lane
-      const tags = [];
-      if (e.boss && e.phase === 2) tags.push('PHASE II');
-      else if (e.elite) tags.push('ELITE');
-      if (e.block > 0) tags.push('BLOCK ' + e.block);
-      if (e.str > 0) tags.push('STR +' + e.str);
-      if (e.weak > 0) tags.push('WEAK ' + e.weak);
-      if (e.vuln > 0) tags.push('VULN ' + e.vuln);
-      const label = e.name + (tags.length ? ' · ' + tags.join(' · ') : '');
+      // name + HP bar with coloured status chips (real engine statuses:
+      // WEAK cuts its damage, VULN takes +50%, STR adds, BLOCK absorbs)
+      const chips = [];
+      if (e.boss && e.phase === 2) chips.push(['PHASE II', '#c1121f']);
+      else if (e.elite) chips.push(['ELITE', '#9b5de5']);
+      if (e.weak > 0) chips.push(['WEAK ' + e.weak, '#7b5ea7']);
+      if (e.vuln > 0) chips.push(['VULN ' + e.vuln, '#e85d04']);
+      if (e.str > 0) chips.push(['STR +' + e.str, '#d90429']);
+      if (e.block > 0) chips.push(['BLOCK ' + e.block, '#4361ee']);
       font(g, 14.5);
-      const bw = Math.max(e.boss ? 290 : 190, g.measureText(label).width + 104);
+      const nameW = g.measureText(e.name).width;
+      font(g, 13);
+      const chipWs = chips.map(([label]) => g.measureText(label).width + 18);
+      const chipsW = chipWs.reduce((a, b) => a + b, 0) + Math.max(0, chips.length - 1) * 5;
+      const bw = Math.max(e.boss ? 300 : 200, nameW + chipsW + 86);
       pill(g, ex - bw / 2, ey + 34, bw, 27, 'rgba(58,36,16,0.92)');
       A.rr(g, ex - bw / 2 + 3, ey + 37, (bw - 6) * Math.max(0, e.hp / e.max), 21, 10);
       g.fillStyle = 'rgba(230,57,70,0.85)'; g.fill();
-      text(g, label, ex - 40, ey + 48, 14.5, '#ffe9a8', 'center');
+      text(g, e.name, ex - bw / 2 + 12, ey + 48, 14.5, '#ffe9a8');
+      let cx = ex - bw / 2 + 20 + nameW;
+      chips.forEach(([label, color], i) => {
+        pill(g, cx, ey + 38, chipWs[i], 19, color, '#fff');
+        text(g, label, cx + chipWs[i] / 2, ey + 48, 13, '#fff', 'center');
+        cx += chipWs[i] + 5;
+      });
       text(g, e.hp + '/' + e.max, ex + bw / 2 - 34, ey + 48, 15.5, '#fff', 'center');
       MMR.Layout.enemies.push({ e, x: ex, y: ey, r: 78 * scale });
     }

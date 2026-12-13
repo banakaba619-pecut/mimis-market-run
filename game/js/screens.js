@@ -251,15 +251,17 @@ MMR.Screens = (function makeScreens() {
         640, 164, 22, INK, 'center', '600');
     }
     A.drawMimi(g, 640, 300, 1.45, G.time, !G.won);
-    panel(g, 340, 420, 600, 168);
+    panel(g, 340, 408, 600, 196);
     const rows = [
       'Stalls cleared: ' + (G.won ? 12 : Math.max(0, G.stall - 1)) + ' of 12',
       'Foes chased out: ' + G.kills + ' · Gold: ' + G.gold + ' · Relics: ' + G.relics.length,
       'Deck: ' + G.deck.length + ' cards · Difficulty: ' + G.diff.name,
+      'Score: base ' + G.score + ' + kills ' + G.kills + 'x10 + gold ' + G.gold +
+        ', x' + G.diff.scoreMul + ' difficulty',
       'FINAL SCORE: ' + E.finalScore(),
     ];
-    rows.forEach((ln, i) => R.text(g, ln, 640, 458 + i * 36, i === 3 ? 28 : 20,
-      i === 3 ? '#b23a1d' : INK, 'center'));
+    rows.forEach((ln, i) => R.text(g, ln, 640, 440 + i * 34, i === 4 ? 28 : 19.5,
+      i === 4 ? '#b23a1d' : INK, 'center'));
     // final deck as named pills
     let px = 90, py = 624;
     for (const c of G.deck.slice(0, 22)) {
@@ -296,7 +298,7 @@ MMR.Screens = (function makeScreens() {
       'If Mimi is not in the targeted lane, the attack whiffs. Move!',
       'Chili cards raise SAMBAL HEAT (0-10). Sambal Burst cashes out:',
       'Heat x2 damage to ALL lanes, Heat resets. At 10 you OVERHEAT.',
-      'Draft 1 of 3 after fights. Elites drop relics. Shops sell cards,',
+      'Draft 1 of 3 after fights. 4 rarities: common to epic. Elites drop relics.',
       'healing, removal and upgrades. Rest to heal or sharpen a card.',
       'Keys: 1-5 play card · arrows pick target · Enter confirm · E end turn',
       'D deck · P pause · H help · M mute',
