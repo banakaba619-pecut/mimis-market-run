@@ -13,13 +13,15 @@ upgrades — and combat on **3 lanes**.
 ## The twist: lanes + sambal heat
 
 - **3-lane combat.** The market aisles are lanes. Every enemy telegraphs an
-  intent pill with name, damage and lane ("Slam 11 -> Lane 2"), and a
+  intent pill with name, damage and lane ("Slam 11 -> Lane 2") plus its
+  exact next move ("then: Shout" — intents cycle deterministically), and a
   planning banner does the math: *"Incoming 11 in Lane 2 vs Block 6 — move
   or take 5!"* If Mimi is not in the targeted lane, the attack whiffs.
   Cards strike one enemy, sweep a whole lane, hit all lanes, block a lane,
-  or move Mimi between lanes. Per-lane INCOMING forecast chips and coloured
-  status chips (WEAK / VULN / STR / BLOCK) keep the whole plan readable, and
-  a live SCORE box in the top bar tracks the final-score formula.
+  or move Mimi between lanes. Per-lane INCOMING forecast chips, numbered
+  status chips (WEAK 2 / VULN 2 / STR / BLOCK), a PLAN LEDGER mini (energy,
+  block, incoming, damage taken if she stays, Burst cash-out) and a live
+  SCORE box in the top bar keep the whole plan readable.
 - **Sambal Heat.** Chili cards raise Heat 0–10 on a chili-pip meter with a
   live math line (*"Heat 7/10 -> BURST 14 dmg — LETHAL vs Warehouse Rat!"* —
   the forecast honours VULN x1.5 and enemy block exactly). **Sambal Burst**

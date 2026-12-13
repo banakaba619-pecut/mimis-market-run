@@ -116,7 +116,7 @@ MMR.Render = (function makeRender() {
   function drawBanner(g) {
     g.fillStyle = '#3a2410'; g.fillRect(0, 57, 1280, 47);
     const line = G.combat ? E.planningLine() : G.msg;
-    text(g, line, 16, 81, line.length > 52 ? 20 : 23.5, '#ffe9a8');
+    text(g, line, 16, 81, line.length > 48 ? 19 : 23.5, '#ffe9a8');
     // progress strip: 12 stalls to the boss (criterion-1 map, in-frame)
     const x0 = 972, dx = 24.5;
     text(g, 'ROAD TO BOSS STALL', x0, 68, 12.5, '#ffd23f');
@@ -148,19 +148,20 @@ MMR.Render = (function makeRender() {
     else label = it.label + ' Weak ' + it.n;
     const danger = dmg > 0;
     const full = (danger ? 'ATK ' : '') + label;
+    // Exact next intent: intents cycle deterministically (idx++ each
+    // enemy turn), so the label is certain. Damage/lane are NOT shown
+    // for it — strength, weak expiry and lane shifts can change those.
+    const then = 'then: ' + E.forecastOf(e).label;
+    // keep non-boss pills clear of the boss name/HP bar
+    if (!e.boss && e.lane === 2 && G.combat &&
+        G.combat.enemies.some(o => o.boss && o.hp > 0))
+      x = Math.min(x, 615);
     font(g, 18.5);
-    const w = g.measureText(full).width + 28;
-    pill(g, x - w / 2, y - 16, w, 32, danger ? '#c1121f' : '#4361ee', '#fff');
-    text(g, full, x, y + 1, 18.5, '#fff', 'center');
-    if (e.elite || e.boss) {
-      const f = E.forecastOf(e);
-      const fl = 'next: ' + f.label +
-        (f.n && ['atk', 'wide', 'all'].includes(f.k) ? ' ' + f.n : '');
-      font(g, 14.5);
-      const fw = g.measureText(fl).width + 24;
-      pill(g, x - fw / 2, y - 46, fw, 26, 'rgba(58,36,16,0.92)', '#ffd23f');
-      text(g, fl, x, y - 32, 14.5, '#ffe9a8', 'center');
-    }
+    const w = Math.max(g.measureText(full).width,
+      (() => { font(g, 14.5); return g.measureText(then).width; })()) + 28;
+    pill(g, x - w / 2, y - 24, w, 48, danger ? '#c1121f' : '#4361ee', '#fff');
+    text(g, full, x, y - 10, 18.5, '#fff', 'center');
+    text(g, then, x, y + 13, 14.5, '#ffe9a8', 'center');
   }
 
   function drawHeatMeter(g) {
@@ -179,7 +180,9 @@ MMR.Render = (function makeRender() {
       : 'Heat ' + C.heat + '/10 -> BURST x2 = ' + burstDmg + ' dmg all lanes' +
         (C.heat >= 7 ? ' — cash out?' : ' (chili cards raise Heat)');
     text(g, math, 548, 484, 20.5, C.heat >= 7 ? '#c1121f' : '#7a4a12');
-    text(g, 'OVERHEAT at 10!', 1264, 484, 17, '#c1121f', 'right');
+    font(g, 20.5);
+    if (548 + g.measureText(math).width < 1110)
+      text(g, 'OVERHEAT at 10!', 1264, 484, 17, '#c1121f', 'right');
   }
 
   const RAR_COLOR = { C: '#5f8d6e', U: '#1d6fa5', R: '#7b5ea7', E: '#e85d04' };
@@ -327,8 +330,8 @@ MMR.Render = (function makeRender() {
       text(g, 'STRENGTH +' + C.str, 350, my + 40, 14.5, '#fff', 'center');
     }
     if (C.weak > 0) {
-      pill(g, 292, my - 6, 84, 27, '#7b5ea7', '#fff');
-      text(g, 'WEAK', 334, my + 8, 14.5, '#fff', 'center');
+      pill(g, 292, my - 8, 98, 30, '#7b5ea7', '#fff');
+      text(g, 'WEAK ' + C.weak, 341, my + 8, 15.5, '#fff', 'center');
     }
 
     // enemies
@@ -360,23 +363,23 @@ MMR.Render = (function makeRender() {
       if (e.vuln > 0) chips.push(['VULN ' + e.vuln, '#e85d04']);
       if (e.str > 0) chips.push(['STR +' + e.str, '#d90429']);
       if (e.block > 0) chips.push(['BLOCK ' + e.block, '#4361ee']);
-      font(g, 14.5);
+      font(g, 15.5);
       const nameW = g.measureText(e.name).width;
-      font(g, 13);
-      const chipWs = chips.map(([label]) => g.measureText(label).width + 18);
+      font(g, 14.5);
+      const chipWs = chips.map(([label]) => g.measureText(label).width + 22);
       const chipsW = chipWs.reduce((a, b) => a + b, 0) + Math.max(0, chips.length - 1) * 5;
-      const bw = Math.max(e.boss ? 300 : 200, nameW + chipsW + 86);
-      pill(g, ex - bw / 2, ey + 34, bw, 27, 'rgba(58,36,16,0.92)');
-      A.rr(g, ex - bw / 2 + 3, ey + 37, (bw - 6) * Math.max(0, e.hp / e.max), 21, 10);
+      const bw = Math.max(e.boss ? 320 : 220, nameW + chipsW + 96);
+      pill(g, ex - bw / 2, ey + 28, bw, 34, 'rgba(58,36,16,0.92)');
+      A.rr(g, ex - bw / 2 + 3, ey + 31, (bw - 6) * Math.max(0, e.hp / e.max), 28, 13);
       g.fillStyle = 'rgba(230,57,70,0.85)'; g.fill();
-      text(g, e.name, ex - bw / 2 + 12, ey + 48, 14.5, '#ffe9a8');
-      let cx = ex - bw / 2 + 20 + nameW;
+      text(g, e.name, ex - bw / 2 + 12, ey + 46, 15.5, '#ffe9a8');
+      let cx = ex - bw / 2 + 22 + nameW;
       chips.forEach(([label, color], i) => {
-        pill(g, cx, ey + 38, chipWs[i], 19, color, '#fff');
-        text(g, label, cx + chipWs[i] / 2, ey + 48, 13, '#fff', 'center');
+        pill(g, cx, ey + 33, chipWs[i], 24, color, '#fff');
+        text(g, label, cx + chipWs[i] / 2, ey + 46, 14.5, '#fff', 'center');
         cx += chipWs[i] + 5;
       });
-      text(g, e.hp + '/' + e.max, ex + bw / 2 - 34, ey + 48, 15.5, '#fff', 'center');
+      text(g, e.hp + '/' + e.max, ex + bw / 2 - 36, ey + 46, 16.5, '#fff', 'center');
       MMR.Layout.enemies.push({ e, x: ex, y: ey, r: 78 * scale });
     }
 
@@ -450,6 +453,21 @@ MMR.Render = (function makeRender() {
     text(g, 'END', ex + ew / 2, ey + 30, 30, '#fff', 'center');
     text(g, 'TURN  (E)', ex + ew / 2, ey + 64, 24, '#ffe9a8', 'center');
     MMR.UI.add(ex, ey, ew, eh, 'endTurn', 'End turn');
+    // Plan ledger mini: exact this-turn numbers from live state — energy
+    // left, block in Mimi's lane, total telegraphed damage aimed at that
+    // lane, what gets through if she stays, and the real Burst cash-out
+    // when a Burst card is in hand and affordable (else current Heat).
+    let incoming = 0;
+    for (const e of C.enemies)
+      if (e.hp > 0 && E.intentLanes(e).includes(C.lane)) incoming += E.intentDamage(e);
+    const blk = C.block[C.lane], take = Math.max(0, incoming - blk);
+    const bf = E.burstForecast();
+    pill(g, 1078, 731, 188, 57, 'rgba(58,36,16,0.92)', '#ffd23f');
+    text(g, 'PLAN LEDGER', 1172, 743, 12.5, '#ffd23f', 'center');
+    text(g, 'EN ' + C.energy + '/' + C.maxEnergy + ' · BLK ' + blk + ' · IN ' + incoming,
+      1172, 760, 15.5, '#fff7e6', 'center');
+    text(g, 'TAKE ' + take + ' · ' + (bf ? 'BURST ' + bf.dmg : 'HEAT ' + C.heat + '/10'),
+      1172, 777, 15.5, take > 0 ? '#ffb3ab' : '#a7e8a7', 'center');
     text(g, sel && sel.mode ? 'Pick a target — Esc cancels'
       : 'Click a card (1-5) · E end turn · P pause', 666, 792, 15, '#ffe9a8', 'center');
   }
