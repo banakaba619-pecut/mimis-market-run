@@ -46,7 +46,14 @@
     C.drawPile = G.deck.slice(0, 8);
     C.discard = G.deck.slice(8, 15);
     C.exhaust = [{ id: 'pinch', up: false }];
-    E.floater(965, 186, '-9', '#d90429', true);
+    // just-resolved chili sweep: real burst particles + damage numbers
+    // on every lane, Heat now 7 and Sambal Burst ready to cash out
+    E.burstFx(705, 164, '#ff5400', 14);
+    E.burstFx(965, 282, '#e63946', 16);
+    E.burstFx(640, 400, '#ff5400', 14);
+    E.floater(822, 178, '-6', '#d90429', true);
+    E.floater(1092, 302, '-9', '#d90429', true);
+    E.floater(762, 428, '-7', '#d90429', true);
     E.say('Incoming 11 in Lane 2 vs Block 6 — move, block, or BURST for 14!');
     G.screen = 'combat';
   }
@@ -97,7 +104,7 @@
     C.drawPile = G.deck.slice(0, 10);
     C.discard = G.deck.slice(10, 18);
     C.exhaust = [{ id: 'pinch', up: false }];
-    E.floater(620, 210, 'PHASE II!', '#d90429', true);
+    E.floater(505, 202, 'PHASE II!', '#d90429', true);
     E.say('PHASE II! Rent Due 17 in Lane 2 vs Block 8 — Inferno at Heat 9 deals 27 to ALL lanes!');
     G.screen = 'combat';
   }
@@ -273,7 +280,7 @@
     last = now;
     G.time += dt;
     for (const f of G.floaters) f.t += dt;
-    G.floaters = G.floaters.filter(f => f.t < 1.25);
+    G.floaters = G.floaters.filter(f => f.t < 1.7);
     for (const p of G.particles) {
       p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt;
     }

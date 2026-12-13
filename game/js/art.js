@@ -29,7 +29,7 @@ MMR.Art = (function makeArt() {
       g.moveTo(x - r * 1.2, y - r * 1.5); g.lineTo(x + r * 1.1, y - r * 0.7); g.stroke();
     }
   }
-  function shadow(g, x, y, rx) { ellipse(g, x, y, rx, rx * 0.22, 'rgba(80,45,10,0.25)'); }
+  function shadow(g, x, y, rx) { ellipse(g, x, y, rx, rx * 0.24, 'rgba(70,38,8,0.38)'); ellipse(g, x, y, rx * 0.62, rx * 0.15, 'rgba(70,38,8,0.30)'); }
 
   // Mimi: sitting orange tabby, teal collar with bell, striped tail up.
   function drawMimi(g, x, y, s, t, hurtFlash) {

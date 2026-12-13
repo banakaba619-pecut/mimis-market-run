@@ -35,9 +35,10 @@ MMR.Engine = (function makeEngine() {
   }
   function burstFx(x, y, color, n) {
     for (let i = 0; i < (n || 14); i++) {
-      const a = rng() * Math.PI * 2, v = 60 + rng() * 220;
+      const a = rng() * Math.PI * 2, v = 45 + rng() * 145;
       G.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60,
-        t: 0, life: 0.5 + rng() * 0.5, color, r: 2.5 + rng() * 4 });
+        t: 0, life: 1.0 + rng() * 0.9, color, r: 3 + rng() * 3.8,
+        chili: color === '#ff5400' || color === '#e63946', rot: rng() * 6.3 });
     }
   }
   const hasRelic = (id) => G.relics.includes(id);

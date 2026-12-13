@@ -49,39 +49,47 @@ MMR.Render = (function makeRender() {
   function drawTopBar(g) {
     g.fillStyle = '#fff7e6'; g.fillRect(0, 0, 1280, 56);
     g.fillStyle = '#e63946'; g.fillRect(0, 54, 1280, 3);
-    text(g, "MIMI'S MARKET RUN", 12, 29, 17.5, '#b23a1d');
-    pill(g, 202, 9, 134, 38, '#0e9594', '#0a6e6d');
-    text(g, 'STALL ' + Math.max(1, G.stall) + ' OF 12', 269, 29, 17.5, '#fff', 'center');
+    text(g, "MIMI'S MARKET RUN", 8, 29, 12.8, '#b23a1d');
+    pill(g, 152, 9, 118, 38, '#0e9594', '#0a6e6d');
+    text(g, 'STALL ' + Math.max(1, G.stall) + ' OF 12', 211, 29, 16, '#fff', 'center');
     // HP bar
-    pill(g, 344, 9, 164, 38, '#fde8e8', '#c1121f');
-    const hpw = 156 * Math.max(0, G.hp / G.maxHp);
-    A.rr(g, 348, 13, Math.max(0, hpw), 30, 15); g.fillStyle = '#e63946'; g.fill();
-    text(g, 'HP ' + G.hp + '/' + G.maxHp, 427, 30, 19, '#5a0a14', 'center');
-    text(g, 'HP ' + G.hp + '/' + G.maxHp, 426, 29, 19, '#fff', 'center');
-    pill(g, 518, 9, 100, 38, '#fff3c4', '#d9a400');
-    A.drawIcon(g, 'coin', 542, 28, 0.62);
-    text(g, String(G.gold), 566, 29, 20, '#8a5a00');
-    pill(g, 628, 9, 108, 38, '#e6f4f1', '#0e9594');
-    text(g, 'DECK ' + G.deck.length, 682, 29, 18, '#0a5c5b', 'center');
-    // relic pills, named
-    let rx = 746, shownCount = 0;
-    const shown = G.relics.slice(0, 4);
-    for (const id of shown) {
-      const r = MMR.RELIC_BY_ID[id];
-      font(g, 14.5);
-      const w = Math.min(140, g.measureText(r.name).width + 38);
-      if (rx + w > 1044) break;
-      pill(g, rx, 11, w, 34, '#f3e8ff', '#7b5ea7');
-      A.drawIcon(g, r.icon, rx + 18, 28, 0.5);
-      text(g, r.name, rx + 34, 29, 14.5, '#4a2d6b');
-      rx += w + 7; shownCount++;
+    pill(g, 276, 9, 142, 38, '#fde8e8', '#c1121f');
+    const hpw = 134 * Math.max(0, G.hp / G.maxHp);
+    A.rr(g, 280, 13, Math.max(0, hpw), 30, 15); g.fillStyle = '#e63946'; g.fill();
+    font(g, 18); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 4; g.strokeStyle = 'rgba(90,10,20,0.85)';
+    g.strokeText('HP ' + G.hp + '/' + G.maxHp, 347, 29);
+    g.fillStyle = '#fff'; g.fillText('HP ' + G.hp + '/' + G.maxHp, 347, 29);
+    pill(g, 424, 9, 86, 38, '#fff3c4', '#d9a400');
+    A.drawIcon(g, 'coin', 444, 28, 0.55);
+    text(g, String(G.gold), 464, 29, 19, '#8a5a00');
+    pill(g, 516, 9, 92, 38, '#e6f4f1', '#0e9594');
+    text(g, 'DECK ' + G.deck.length, 562, 29, 17, '#0a5c5b', 'center');
+    // FULL relic row: every owned relic, icon + name, auto-shrunk to fit
+    // the space before the objective — never a truncated "+N relics".
+    const rx0 = 614, avail = 1112 - rx0;
+    if (!G.relics.length) {
+      text(g, 'RELICS: none yet — beat elites!', rx0 + 4, 29, 14.5, '#8a7a5f');
+    } else {
+      let fs = 13.5, widths = [], total = 0;
+      for (; fs >= 9; fs -= 0.5) {
+        font(g, fs);
+        widths = G.relics.map((id) =>
+          g.measureText(MMR.RELIC_BY_ID[id].name).width + fs * 2.7);
+        total = widths.reduce((a, b) => a + b, 0) + (widths.length - 1) * 6;
+        if (total <= avail) break;
+      }
+      let rx = rx0;
+      G.relics.forEach((id, i) => {
+        const r = MMR.RELIC_BY_ID[id], w = widths[i];
+        pill(g, rx, 11, w, 34, '#f3e8ff', '#7b5ea7');
+        A.drawIcon(g, r.icon, rx + fs * 1.05, 28, fs / 27);
+        text(g, r.name, rx + fs * 1.95, 29, fs, '#4a2d6b');
+        rx += w + 6;
+      });
     }
-    if (G.relics.length > shownCount) {
-      text(g, '+' + (G.relics.length - shownCount) + ' relics', rx + 4, 29, 15, '#4a2d6b');
-    }
-    if (!G.relics.length) text(g, 'RELICS: none yet — beat elites!', 752, 29, 15, '#8a7a5f');
-    text(g, 'Beat the Boss Stall ->', 1266, 20, 16.5, '#b23a1d', 'right');
-    text(g, 'MARKET OPEN', 1266, 41, 17, '#0a6e6d', 'right');
+    text(g, 'Beat the Boss Stall ->', 1268, 19, 14.5, '#b23a1d', 'right');
+    text(g, 'MARKET OPEN', 1268, 40, 16, '#0a6e6d', 'right');
   }
 
   function drawBanner(g) {
@@ -102,7 +110,9 @@ MMR.Render = (function makeRender() {
 
   const LANE_Y = [108, 226, 344], LANE_H = 116;
   const LANE_NAMES = ['LANE 1 · VEGGIE', 'LANE 2 · FISH', 'LANE 3 · SPICE'];
-  const LANE_COLORS = ['#f6e3b8', '#d9efe6', '#f9dcc4'];
+  const LANE_COLORS = ['#cdeeb4', '#b7e0f2', '#f6cf9e'];
+  const LANE_ACCENT = ['#2d7a35', '#1d6fa5', '#c2570a'];
+  const LANE_SIGNS = ['FRESH VEGGIES', 'FRESH FISH', 'HOT SPICES'];
 
   function intentPill(g, e, x, y) {
     const it = E.intentOf(e), dmg = E.intentDamage(e);
@@ -214,7 +224,21 @@ MMR.Render = (function makeRender() {
     for (let lane = 0; lane < 3; lane++) {
       const y = LANE_Y[lane];
       g.fillStyle = LANE_COLORS[lane]; g.fillRect(0, y, 1280, LANE_H);
-      g.fillStyle = 'rgba(122,74,18,0.35)'; g.fillRect(0, y + LANE_H - 4, 1280, 4);
+      // market depth (subordinate): striped awning scallops along the lane
+      // top + a stall name sign board, both washed into the lane tint
+      g.save(); g.globalAlpha = 0.32;
+      for (let i = 0; i < 16; i++) {
+        g.fillStyle = i % 2 ? '#fff7e6' : LANE_ACCENT[lane];
+        const ax = 330 + i * 52;
+        g.beginPath(); g.arc(ax + 26, y + 2, 26, 0, Math.PI); g.fill();
+        g.fillRect(ax, y, 52, 4);
+      }
+      g.restore();
+      pill(g, 408, y + 30, 168, 27, 'rgba(255,247,230,0.88)', LANE_ACCENT[lane]);
+      text(g, LANE_SIGNS[lane], 492, y + 44, 14.5, LANE_ACCENT[lane], 'center');
+      // strong divider lines so the 3-lane geometry reads at 768x480
+      g.fillStyle = '#5a3a14'; g.fillRect(0, y + LANE_H - 5, 1280, 5);
+      g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(0, y + LANE_H - 8, 1280, 3);
       g.strokeStyle = 'rgba(122,74,18,0.28)'; g.lineWidth = 3;
       g.setLineDash([16, 14]);
       g.beginPath(); g.moveTo(150, y + LANE_H / 2); g.lineTo(1270, y + LANE_H / 2); g.stroke();
@@ -225,10 +249,11 @@ MMR.Render = (function makeRender() {
         g.fillRect(0, y, 1280, LANE_H);
       }
       if (C.lane === lane) {
-        g.strokeStyle = '#0e9594'; g.lineWidth = 4;
-        g.strokeRect(2, y + 2, 1276, LANE_H - 4);
+        g.strokeStyle = '#0e9594'; g.lineWidth = 7;
+        g.strokeRect(4, y + 4, 1272, LANE_H - 8);
+        g.fillStyle = '#0e9594'; g.fillRect(0, y, 10, LANE_H);
       }
-      pill(g, 10, y + 8, 168, 30, lane === C.lane ? '#0e9594' : 'rgba(58,36,16,0.82)');
+      pill(g, 10, y + 8, 168, 30, lane === C.lane ? '#0e9594' : LANE_ACCENT[lane]);
       text(g, LANE_NAMES[lane], 94, y + 24, 15.5, '#fff', 'center');
       // per-lane block chip
       const blk = C.block[lane];
@@ -249,9 +274,9 @@ MMR.Render = (function makeRender() {
       const bx = 356 + i * 57, by = 116 + Math.sin(i / 10 * Math.PI) * 15;
       A.tri(g, bx, by, bx + 26, by + 2, bx + 13, by + 24, bunt[i % 5]);
     }
-    A.drawIcon(g, 'crate', 470, 404, 1.15);
-    A.drawIcon(g, 'basket', 560, 412, 1.1);
-    A.drawIcon(g, 'crate', 500, 168, 1.0);
+    A.drawIcon(g, 'crate', 345, 412, 1.1);
+    A.drawIcon(g, 'basket', 355, 302, 1.05);
+    A.drawIcon(g, 'crate', 348, 186, 0.95);
 
     // Mimi
     const my = LANE_Y[C.lane] + 60;
@@ -273,7 +298,7 @@ MMR.Render = (function makeRender() {
     for (const e of alive) {
       const sameLane = alive.filter(o => o.lane === e.lane);
       const idxInLane = sameLane.indexOf(e);
-      const ex = e.boss ? 905 : sameLane.length > 1 ? 740 + idxInLane * 215
+      const ex = e.boss ? 928 : sameLane.length > 1 ? 740 + idxInLane * 215
         : [705, 965, 640][e.lane];
       const ey = LANE_Y[e.lane] + 56;
       const scale = e.boss ? 1.26 : e.elite ? 1.0 : 0.86;
@@ -297,11 +322,11 @@ MMR.Render = (function makeRender() {
       if (e.vuln > 0) tags.push('VULN ' + e.vuln);
       const label = e.name + (tags.length ? ' · ' + tags.join(' · ') : '');
       font(g, 14.5);
-      const bw = Math.max(e.boss ? 250 : 190, g.measureText(label).width + 86);
+      const bw = Math.max(e.boss ? 290 : 190, g.measureText(label).width + 104);
       pill(g, ex - bw / 2, ey + 34, bw, 27, 'rgba(58,36,16,0.92)');
       A.rr(g, ex - bw / 2 + 3, ey + 37, (bw - 6) * Math.max(0, e.hp / e.max), 21, 10);
       g.fillStyle = 'rgba(230,57,70,0.85)'; g.fill();
-      text(g, label, ex - 34, ey + 48, 14.5, '#ffe9a8', 'center');
+      text(g, label, ex - 40, ey + 48, 14.5, '#ffe9a8', 'center');
       text(g, e.hp + '/' + e.max, ex + bw / 2 - 34, ey + 48, 15.5, '#fff', 'center');
       MMR.Layout.enemies.push({ e, x: ex, y: ey, r: 78 * scale });
     }
@@ -383,15 +408,26 @@ MMR.Render = (function makeRender() {
   function drawFx(g) {
     for (const p of G.particles) {
       g.globalAlpha = Math.max(0, 1 - p.t / p.life);
-      A.ellipse(g, p.x, p.y, p.r, p.r, p.color);
+      if (p.chili) { // little chili burst shards, not plain dots
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot + p.t * 7);
+        g.beginPath(); g.moveTo(-p.r * 0.5, -p.r * 1.7);
+        g.quadraticCurveTo(p.r * 1.8, -p.r * 0.4, p.r * 0.8, p.r * 1.8);
+        g.quadraticCurveTo(p.r * 0.2, p.r * 2.6, -p.r * 0.9, p.r * 2.1);
+        g.quadraticCurveTo(p.r * 0.4, p.r * 0.6, -p.r * 0.5, -p.r * 1.7);
+        g.closePath(); g.fillStyle = p.color; g.fill();
+        g.strokeStyle = '#2d7a35'; g.lineWidth = 2.2; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(-p.r * 0.5, -p.r * 1.7);
+        g.quadraticCurveTo(0, -p.r * 2.6, p.r * 1.1, -p.r * 2.6); g.stroke();
+        g.restore();
+      } else A.ellipse(g, p.x, p.y, p.r, p.r, p.color);
     }
     g.globalAlpha = 1;
     for (const f of G.floaters) {
-      g.globalAlpha = Math.max(0, 1 - f.t / 1.25);
-      font(g, f.big ? 34 : 22);
+      g.globalAlpha = Math.max(0, 1 - f.t / 1.7);
+      font(g, f.big ? 40 : 24);
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = 5; g.strokeStyle = 'rgba(58,36,16,0.85)';
-      const y = f.y - f.t * 46;
+      g.lineWidth = 6; g.strokeStyle = 'rgba(58,36,16,0.9)';
+      const y = f.y - f.t * 42;
       g.strokeText(f.text, f.x, y);
       g.fillStyle = f.color; g.fillText(f.text, f.x, y);
     }
