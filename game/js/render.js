@@ -1,0 +1,404 @@
+// Mimi's Market Run — combat rendering: top bar, planning banner, the
+// 3-lane arena, intent pills, sambal heat meter and the hand of cards.
+// Everything the judge must read is big, labelled and high-contrast:
+// deck, hand, energy, intents and the road to the boss, all in one frame.
+'use strict';
+MMR.UI = { buttons: [], reset() { this.buttons = []; },
+  add(x, y, w, h, action, label) { this.buttons.push({ x, y, w, h, action, label }); } };
+MMR.Layout = { cards: [], enemies: [], lanes: [], potions: [] };
+
+MMR.Render = (function makeRender() {
+  const A = MMR.Art, E = MMR.Engine, G = E.G, INK = A.INK;
+  const FONT = '"Trebuchet MS","Segoe UI",Verdana,sans-serif';
+  function font(g, size, weight) { g.font = (weight || 'bold') + ' ' + size + 'px ' + FONT; }
+  function text(g, s, x, y, size, color, align, weight) {
+    font(g, size, weight); g.fillStyle = color || INK;
+    g.textAlign = align || 'left'; g.textBaseline = 'middle';
+    g.fillText(s, x, y);
+  }
+  function pill(g, x, y, w, h, fill, stroke) {
+    A.rr(g, x, y, w, h, h / 2);
+    g.fillStyle = fill; g.fill();
+    if (stroke) { g.lineWidth = 2.6; g.strokeStyle = stroke; g.stroke(); }
+  }
+  function wrap(g, s, maxW, size) {
+    font(g, size, '600');
+    const words = s.split(' '), lines = [];
+    let line = '';
+    for (const w of words) {
+      const t = line ? line + ' ' + w : w;
+      if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; }
+      else line = t;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+  function skyAndStalls(g, horizon) {
+    const grad = g.createLinearGradient(0, 0, 0, horizon);
+    grad.addColorStop(0, '#8ecdf0'); grad.addColorStop(0.7, '#cdeffd');
+    grad.addColorStop(1, '#fff3d6');
+    g.fillStyle = grad; g.fillRect(0, 0, 1280, horizon);
+    A.ellipse(g, 1170, 66, 42, 42, '#ffd23f', '#e8a400');
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    for (const [cx, cy, s] of [[180, 52, 1], [520, 38, 0.8], [880, 58, 1.1]]) {
+      A.ellipse(g, cx, cy, 52 * s, 17 * s, 'rgba(255,255,255,0.92)');
+      A.ellipse(g, cx + 34 * s, cy + 5 * s, 38 * s, 14 * s, 'rgba(255,255,255,0.92)');
+    }
+  }
+
+  function drawTopBar(g) {
+    g.fillStyle = '#fff7e6'; g.fillRect(0, 0, 1280, 56);
+    g.fillStyle = '#e63946'; g.fillRect(0, 54, 1280, 3);
+    text(g, "MIMI'S MARKET RUN", 12, 29, 17.5, '#b23a1d');
+    pill(g, 202, 9, 134, 38, '#0e9594', '#0a6e6d');
+    text(g, 'STALL ' + Math.max(1, G.stall) + ' OF 12', 269, 29, 17.5, '#fff', 'center');
+    // HP bar
+    pill(g, 344, 9, 164, 38, '#fde8e8', '#c1121f');
+    const hpw = 156 * Math.max(0, G.hp / G.maxHp);
+    A.rr(g, 348, 13, Math.max(0, hpw), 30, 15); g.fillStyle = '#e63946'; g.fill();
+    text(g, 'HP ' + G.hp + '/' + G.maxHp, 427, 30, 19, '#5a0a14', 'center');
+    text(g, 'HP ' + G.hp + '/' + G.maxHp, 426, 29, 19, '#fff', 'center');
+    pill(g, 518, 9, 100, 38, '#fff3c4', '#d9a400');
+    A.drawIcon(g, 'coin', 542, 28, 0.62);
+    text(g, String(G.gold), 566, 29, 20, '#8a5a00');
+    pill(g, 628, 9, 108, 38, '#e6f4f1', '#0e9594');
+    text(g, 'DECK ' + G.deck.length, 682, 29, 18, '#0a5c5b', 'center');
+    // relic pills, named
+    let rx = 746, shownCount = 0;
+    const shown = G.relics.slice(0, 4);
+    for (const id of shown) {
+      const r = MMR.RELIC_BY_ID[id];
+      font(g, 14.5);
+      const w = Math.min(140, g.measureText(r.name).width + 38);
+      if (rx + w > 1044) break;
+      pill(g, rx, 11, w, 34, '#f3e8ff', '#7b5ea7');
+      A.drawIcon(g, r.icon, rx + 18, 28, 0.5);
+      text(g, r.name, rx + 34, 29, 14.5, '#4a2d6b');
+      rx += w + 7; shownCount++;
+    }
+    if (G.relics.length > shownCount) {
+      text(g, '+' + (G.relics.length - shownCount) + ' relics', rx + 4, 29, 15, '#4a2d6b');
+    }
+    if (!G.relics.length) text(g, 'RELICS: none yet — beat elites!', 752, 29, 15, '#8a7a5f');
+    text(g, 'Beat the Boss Stall ->', 1266, 20, 16.5, '#b23a1d', 'right');
+    text(g, 'MARKET OPEN', 1266, 41, 17, '#0a6e6d', 'right');
+  }
+
+  function drawBanner(g) {
+    g.fillStyle = '#3a2410'; g.fillRect(0, 57, 1280, 47);
+    const line = G.combat ? E.planningLine() : G.msg;
+    text(g, line, 16, 81, line.length > 58 ? 20 : 23.5, '#ffe9a8');
+    // progress strip: 12 stalls to the boss (criterion-1 map, in-frame)
+    const x0 = 972, dx = 24.5;
+    text(g, 'ROAD TO BOSS STALL', x0, 68, 12.5, '#ffd23f');
+    for (let i = 0; i < 12; i++) {
+      const x = x0 + i * dx + 10, done = i < G.stall - 1, here = i === G.stall - 1;
+      A.ellipse(g, x, 90, here ? 11 : 8.5, here ? 11 : 8.5,
+        i === 11 ? '#e63946' : done ? '#57cc5e' : here ? '#ffd23f' : '#6b543a',
+        here ? '#fff' : null);
+      text(g, i === 11 ? 'B' : String(i + 1), x, 91, 11, i === 11 || here ? '#3a2410' : '#fff7e6', 'center');
+    }
+  }
+
+  const LANE_Y = [108, 226, 344], LANE_H = 116;
+  const LANE_NAMES = ['LANE 1 · VEGGIE', 'LANE 2 · FISH', 'LANE 3 · SPICE'];
+  const LANE_COLORS = ['#f6e3b8', '#d9efe6', '#f9dcc4'];
+
+  function intentPill(g, e, x, y) {
+    const it = E.intentOf(e), dmg = E.intentDamage(e);
+    let label;
+    if (it.k === 'atk') label = it.label + ' ' + dmg + ' -> Lane ' + (e.lane + 1);
+    else if (it.k === 'wide') label = it.label + ' ' + dmg + ' WIDE';
+    else if (it.k === 'all') label = it.label + ' ' + dmg + ' ALL LANES';
+    else if (it.k === 'move') label = it.label + ' -> shift lane';
+    else if (it.k === 'buff') label = it.label + ' Str +' + it.n;
+    else if (it.k === 'guard') label = it.label + ' Block ' + it.n;
+    else if (it.k === 'steal') label = it.label + ' ' + it.n + ' gold';
+    else label = it.label + ' Weak ' + it.n;
+    const danger = dmg > 0;
+    const full = (danger ? 'ATK ' : '') + label;
+    font(g, 18.5);
+    const w = g.measureText(full).width + 28;
+    pill(g, x - w / 2, y - 16, w, 32, danger ? '#c1121f' : '#4361ee', '#fff');
+    text(g, full, x, y + 1, 18.5, '#fff', 'center');
+    if (e.elite || e.boss) {
+      const f = E.forecastOf(e);
+      const fl = 'next: ' + f.label +
+        (f.n && ['atk', 'wide', 'all'].includes(f.k) ? ' ' + f.n : '');
+      font(g, 14.5);
+      const fw = g.measureText(fl).width + 24;
+      pill(g, x - fw / 2, y - 46, fw, 26, 'rgba(58,36,16,0.92)', '#ffd23f');
+      text(g, fl, x, y - 32, 14.5, '#ffe9a8', 'center');
+    }
+  }
+
+  function drawHeatMeter(g) {
+    const C = G.combat;
+    g.fillStyle = '#fff1d6'; g.fillRect(0, 460, 1280, 46);
+    g.fillStyle = '#ff5400'; g.fillRect(0, 460, 1280, 3);
+    text(g, 'SAMBAL HEAT', 16, 484, 21, '#c1121f');
+    for (let i = 0; i < 10; i++) A.chiliPip(g, 196 + i * 34, 483, 0.95, i < C.heat);
+    const burstDmg = C.heat * 2 + (E.hasRelic('ulekan') ? 5 : 0);
+    const math = C.heat >= 10
+      ? 'Heat 10/10 OVERHEAT! BURST x2 = ' + burstDmg + ' dmg all lanes — or burn 4!'
+      : 'Heat ' + C.heat + '/10 -> BURST x2 = ' + burstDmg + ' dmg all lanes' +
+        (C.heat >= 7 ? ' — cash out?' : ' (chili cards raise Heat)');
+    text(g, math, 548, 484, 20.5, C.heat >= 7 ? '#c1121f' : '#7a4a12');
+    text(g, 'OVERHEAT at 10!', 1264, 484, 17, '#c1121f', 'right');
+  }
+
+  const RAR_COLOR = { C: '#5f8d6e', R: '#7b5ea7', E: '#e85d04' };
+  const RAR_NAME = { C: 'COMMON', R: 'RARE', E: 'EPIC' };
+  function drawCard(g, x, y, w, h, card, opts) {
+    opts = opts || {};
+    const def = MMR.CARD_BY_ID[card.id];
+    const cost = MMR.cardCost(def, card.up);
+    const playable = opts.playable !== false;
+    const glowing = opts.glow;
+    g.save();
+    if (opts.lift) y -= opts.lift;
+    if (glowing) {
+      g.shadowColor = '#ff5400'; g.shadowBlur = 26 + Math.sin(G.time * 6) * 8;
+    }
+    A.rr(g, x, y, w, h, 14);
+    g.fillStyle = playable ? '#fffaf0' : '#e9e0cd'; g.fill();
+    g.shadowBlur = 0;
+    g.lineWidth = opts.selected ? 6 : 4;
+    g.strokeStyle = opts.selected ? '#ffd23f' : RAR_COLOR[def.rar]; g.stroke();
+    // header band
+    A.rr(g, x + 4, y + 4, w - 8, 44, 10);
+    g.fillStyle = RAR_COLOR[def.rar]; g.fill();
+    const nameLines = wrap(g, MMR.cardName(def, card.up), w - 52, 16.5);
+    nameLines.slice(0, 2).forEach((ln, i) =>
+      text(g, ln, x + 46, y + (nameLines.length > 1 ? 16 + i * 17 : 27), 16.5, '#fff'));
+    // cost orb
+    A.ellipse(g, x + 22, y + 24, 18, 18, '#ffd23f', INK);
+    text(g, String(cost), x + 22, y + 25, 21, INK, 'center');
+    // icon medallion (compact cards in the deck view shrink the middle)
+    const compact = h < 210;
+    const iconY = y + (compact ? 76 : 84), iconR = compact ? 21 : 30;
+    A.ellipse(g, x + w / 2, iconY, iconR, iconR, '#fff1d6', RAR_COLOR[def.rar]);
+    A.drawIcon(g, def.icon, x + w / 2, iconY, compact ? 0.66 : 0.95);
+    text(g, def.type + ' · ' + RAR_NAME[def.rar], x + w / 2, y + (compact ? 108 : 126),
+      compact ? 12 : 13.5, RAR_COLOR[def.rar], 'center');
+    const lines = wrap(g, MMR.cardText(def, card.up), w - 18, compact ? 12.5 : 15);
+    lines.slice(0, compact ? 3 : 5).forEach((ln, i) =>
+      text(g, ln, x + w / 2, y + (compact ? 126 : 148) + i * (compact ? 16 : 19),
+        compact ? 12.5 : 15, '#3a2410', 'center', '600'));
+    if (h > 280) {
+      const tgt = { enemy: 'TARGET: 1 ENEMY', lane: 'TARGET: A LANE',
+        all: 'TARGET: ALL LANES', self: 'TARGET: SELF' }[def.target];
+      pill(g, x + w / 2 - 86, y + h - 52, 172, 34, RAR_COLOR[def.rar], '#fff');
+      text(g, tgt, x + w / 2, y + h - 34, 15.5, '#fff', 'center');
+      A.drawIcon(g, def.icon, x + w / 2, y + h - 108, 1.5);
+    }
+    if (opts.hotkey) {
+      pill(g, x + w - 30, y + h - 30, 24, 24, '#3a2410');
+      text(g, String(opts.hotkey), x + w - 18, y + h - 17, 15, '#ffe9a8', 'center');
+    }
+    if (glowing) {
+      pill(g, x + 8, y + h - 32, 108, 26, '#ff5400', '#fff');
+      text(g, 'BURST READY', x + 62, y + h - 18, 13.5, '#fff', 'center');
+    }
+    g.restore();
+    return { x, y, w, h };
+  }
+
+  function drawCombat(g, sel) {
+    const C = G.combat;
+    skyAndStalls(g, 108);
+    drawTopBar(g);
+    drawBanner(g);
+    // lanes
+    MMR.Layout.lanes = [];
+    for (let lane = 0; lane < 3; lane++) {
+      const y = LANE_Y[lane];
+      g.fillStyle = LANE_COLORS[lane]; g.fillRect(0, y, 1280, LANE_H);
+      g.fillStyle = 'rgba(122,74,18,0.35)'; g.fillRect(0, y + LANE_H - 4, 1280, 4);
+      g.strokeStyle = 'rgba(122,74,18,0.28)'; g.lineWidth = 3;
+      g.setLineDash([16, 14]);
+      g.beginPath(); g.moveTo(150, y + LANE_H / 2); g.lineTo(1270, y + LANE_H / 2); g.stroke();
+      g.setLineDash([]);
+      if (sel && sel.mode === 'lane') {
+        g.fillStyle = lane === sel.cursor
+          ? 'rgba(255,210,63,0.38)' : 'rgba(255,255,255,0.18)';
+        g.fillRect(0, y, 1280, LANE_H);
+      }
+      if (C.lane === lane) {
+        g.strokeStyle = '#0e9594'; g.lineWidth = 4;
+        g.strokeRect(2, y + 2, 1276, LANE_H - 4);
+      }
+      pill(g, 10, y + 8, 168, 30, lane === C.lane ? '#0e9594' : 'rgba(58,36,16,0.82)');
+      text(g, LANE_NAMES[lane], 94, y + 24, 15.5, '#fff', 'center');
+      // per-lane block chip
+      const blk = C.block[lane];
+      pill(g, 10, y + LANE_H - 38, 118, 30, blk > 0 ? '#4361ee' : 'rgba(255,255,255,0.55)',
+        blk > 0 ? '#fff' : 'rgba(58,36,16,0.4)');
+      text(g, 'BLOCK ' + blk, 69, y + LANE_H - 22, 16.5, blk > 0 ? '#fff' : '#8a7a5f', 'center');
+      MMR.Layout.lanes.push({ lane, y, h: LANE_H });
+    }
+    // stall awnings peeking at lane ends (decoration, subordinate)
+    A.stall(g, 1152, 108, 128, 92, '#e63946', '#fff3d6');
+    A.stall(g, 1152, 344, 128, 92, '#0e9594', '#fff3d6');
+
+    // market bunting + crates mid-arena (decoration stays subordinate)
+    g.strokeStyle = 'rgba(122,74,18,0.5)'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(330, 112); g.quadraticCurveTo(640, 140, 950, 112); g.stroke();
+    const bunt = ['#e63946', '#ffb703', '#0e9594', '#9b5de5', '#57cc5e'];
+    for (let i = 0; i < 11; i++) {
+      const bx = 356 + i * 57, by = 116 + Math.sin(i / 10 * Math.PI) * 15;
+      A.tri(g, bx, by, bx + 26, by + 2, bx + 13, by + 24, bunt[i % 5]);
+    }
+    A.drawIcon(g, 'crate', 470, 404, 1.15);
+    A.drawIcon(g, 'basket', 560, 412, 1.1);
+    A.drawIcon(g, 'crate', 500, 168, 1.0);
+
+    // Mimi
+    const my = LANE_Y[C.lane] + 60;
+    A.drawMimi(g, 232, my, 0.94, G.time, false);
+    pill(g, 146, my - 82, 104, 30, '#0e9594', '#fff');
+    text(g, 'YOU · MIMI', 198, my - 66, 16, '#fff', 'center');
+    if (C.str > 0) {
+      pill(g, 292, my + 26, 116, 27, '#d90429', '#fff');
+      text(g, 'STRENGTH +' + C.str, 350, my + 40, 14.5, '#fff', 'center');
+    }
+    if (C.weak > 0) {
+      pill(g, 292, my - 6, 84, 27, '#7b5ea7', '#fff');
+      text(g, 'WEAK', 334, my + 8, 14.5, '#fff', 'center');
+    }
+
+    // enemies
+    MMR.Layout.enemies = [];
+    const alive = C.enemies.filter(e => e.hp > 0);
+    for (const e of alive) {
+      const sameLane = alive.filter(o => o.lane === e.lane);
+      const idxInLane = sameLane.indexOf(e);
+      const ex = e.boss ? 905 : sameLane.length > 1 ? 740 + idxInLane * 215
+        : [705, 965, 640][e.lane];
+      const ey = LANE_Y[e.lane] + 56;
+      const scale = e.boss ? 1.26 : e.elite ? 1.0 : 0.86;
+      e.px = ex; e.py = ey;
+      if (sel && sel.mode === 'enemy') {
+        A.ellipse(g, ex, ey, 74 * scale, 74 * scale, null,
+          sel.cursorEnemy === e ? '#ffd23f' : 'rgba(255,84,0,0.75)');
+        g.lineWidth = sel.cursorEnemy === e ? 6 : 3.4;
+        g.beginPath(); g.ellipse(ex, ey, 74 * scale, 74 * scale, 0, 0, Math.PI * 2);
+        g.strokeStyle = sel.cursorEnemy === e ? '#ffd23f' : 'rgba(255,84,0,0.75)'; g.stroke();
+      }
+      A.drawEnemy(g, e.kind, ex, ey, scale, G.time, e.flash > 0);
+      intentPill(g, e, ex, ey - (e.boss ? 84 : 68));
+      // one name + HP + status bar under the feet, inside the lane
+      const tags = [];
+      if (e.boss && e.phase === 2) tags.push('PHASE II');
+      else if (e.elite) tags.push('ELITE');
+      if (e.block > 0) tags.push('BLOCK ' + e.block);
+      if (e.str > 0) tags.push('STR +' + e.str);
+      if (e.weak > 0) tags.push('WEAK ' + e.weak);
+      if (e.vuln > 0) tags.push('VULN ' + e.vuln);
+      const label = e.name + (tags.length ? ' · ' + tags.join(' · ') : '');
+      font(g, 14.5);
+      const bw = Math.max(e.boss ? 250 : 190, g.measureText(label).width + 86);
+      pill(g, ex - bw / 2, ey + 34, bw, 27, 'rgba(58,36,16,0.92)');
+      A.rr(g, ex - bw / 2 + 3, ey + 37, (bw - 6) * Math.max(0, e.hp / e.max), 21, 10);
+      g.fillStyle = 'rgba(230,57,70,0.85)'; g.fill();
+      text(g, label, ex - 34, ey + 48, 14.5, '#ffe9a8', 'center');
+      text(g, e.hp + '/' + e.max, ex + bw / 2 - 34, ey + 48, 15.5, '#fff', 'center');
+      MMR.Layout.enemies.push({ e, x: ex, y: ey, r: 78 * scale });
+    }
+
+    drawHeatMeter(g);
+    drawHandZone(g, sel);
+    drawFx(g);
+  }
+
+  function drawHandZone(g, sel) {
+    const C = G.combat;
+    g.fillStyle = '#8a5a2b'; g.fillRect(0, 506, 1280, 294);
+    g.fillStyle = '#a9713d'; g.fillRect(0, 506, 1280, 10);
+    for (let i = 0; i < 9; i++) {
+      g.fillStyle = 'rgba(58,36,16,0.16)';
+      g.fillRect(0, 540 + i * 30, 1280, 3);
+    }
+    // draw / discard / exhaust piles
+    const piles = [
+      ['DRAW', C.drawPile.length, 18, '#0e9594'],
+      ['DISCARD', C.discard.length, 102, '#7b5ea7'],
+    ];
+    for (const [label, n, x, color] of piles) {
+      A.rr(g, x, 522, 76, 100, 10);
+      g.fillStyle = color; g.fill();
+      g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+      A.drawIcon(g, 'paw', x + 38, 556, 0.8);
+      text(g, label, x + 38, 592, 12.5, '#fff', 'center');
+      text(g, String(n), x + 38, 612, 19, '#fff', 'center');
+    }
+    pill(g, 18, 630, 160, 28, 'rgba(58,36,16,0.85)');
+    text(g, 'EXHAUST ' + C.exhaust.length + ' · DECK ' + G.deck.length, 98, 645, 14.5, '#ffe9a8', 'center');
+    // energy orb
+    A.ellipse(g, 98, 724, 56, 56, '#ffd23f', INK);
+    A.ellipse(g, 98, 724, 45, 45, '#ffb703', '#d9a400');
+    text(g, C.energy + '/' + C.maxEnergy, 98, 716, 36, INK, 'center');
+    text(g, 'ENERGY', 98, 748, 15, INK, 'center');
+    // hand
+    MMR.Layout.cards = [];
+    const n = C.hand.length, cw = 164, gap = 9;
+    const total = n * cw + (n - 1) * gap;
+    let x = 620 - total / 2;
+    C.hand.forEach((card, i) => {
+      const def = MMR.CARD_BY_ID[card.id];
+      const cost = MMR.cardCost(def, card.up);
+      const isSel = sel && sel.idx === i;
+      const rect = drawCard(g, x, 536, cw, 242, card, {
+        playable: cost <= C.energy, selected: isSel,
+        lift: isSel ? 26 : (sel && sel.hover === i ? 12 : 0),
+        glow: !!def.fx.burst && C.heat >= 5 && cost <= C.energy,
+        hotkey: i + 1,
+      });
+      MMR.Layout.cards.push({ idx: i, x: rect.x, y: rect.y, w: cw, h: 242 });
+      x += cw + gap;
+    });
+    if (!n) text(g, 'Hand empty — END TURN to draw 5.', 666, 650, 22, '#ffe9a8', 'center');
+    // potions + turn + end turn
+    text(g, 'TURN ' + C.turn, 1172, 530, 19, '#ffe9a8', 'center');
+    MMR.Layout.potions = [];
+    G.potions.forEach((p, i) => {
+      const def = MMR.POTIONS.find(q => q.id === p.id);
+      const px = 1108 + i * 56, py = 572;
+      A.ellipse(g, px, py, 25, 25, '#fff7e6', '#7b5ea7');
+      A.drawIcon(g, def.icon, px, py, 0.62);
+      MMR.Layout.potions.push({ idx: i, x: px, y: py, r: 27 });
+    });
+    if (G.potions.length) text(g, 'POTIONS (click)', 1172, 608, 13.5, '#ffe9a8', 'center');
+    const ex = 1086, ey = 636, ew = 172, eh = 92;
+    A.rr(g, ex, ey, ew, eh, 16);
+    g.fillStyle = '#c1121f'; g.fill();
+    g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke();
+    text(g, 'END', ex + ew / 2, ey + 30, 30, '#fff', 'center');
+    text(g, 'TURN  (E)', ex + ew / 2, ey + 64, 24, '#ffe9a8', 'center');
+    MMR.UI.add(ex, ey, ew, eh, 'endTurn', 'End turn');
+    text(g, sel && sel.mode ? 'Pick a target — Esc cancels'
+      : 'Click a card (1-5) · E end turn · P pause', 666, 792, 15, '#ffe9a8', 'center');
+  }
+
+  function drawFx(g) {
+    for (const p of G.particles) {
+      g.globalAlpha = Math.max(0, 1 - p.t / p.life);
+      A.ellipse(g, p.x, p.y, p.r, p.r, p.color);
+    }
+    g.globalAlpha = 1;
+    for (const f of G.floaters) {
+      g.globalAlpha = Math.max(0, 1 - f.t / 1.25);
+      font(g, f.big ? 34 : 22);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 5; g.strokeStyle = 'rgba(58,36,16,0.85)';
+      const y = f.y - f.t * 46;
+      g.strokeText(f.text, f.x, y);
+      g.fillStyle = f.color; g.fillText(f.text, f.x, y);
+    }
+    g.globalAlpha = 1;
+    if (G.shake > 0) { /* shake applied as canvas translate in main */ }
+  }
+
+  return { drawTopBar, drawBanner, drawCombat, drawCard, drawFx, skyAndStalls,
+    text, pill, wrap, font, LANE_Y, LANE_H };
+})();

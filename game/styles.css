@@ -1,0 +1,28 @@
+/* Mimi's Market Run — page shell. The game itself is one 1280x800 canvas
+   scaled to fit the window while keeping its 8:5 shape, on a warm
+   morning-market backdrop. No webfonts, no network: system faces only. */
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #f7d9a0;
+  background: radial-gradient(120% 120% at 50% 0%, #ffe9bb 0%, #f7d9a0 55%, #eebd7d 100%);
+}
+body { display: grid; place-items: center; }
+#game {
+  display: block;
+  width: min(100vw, 160vh);
+  height: min(100vh, 62.5vw);
+  touch-action: none;
+  cursor: pointer;
+  box-shadow: 0 18px 60px rgba(90, 45, 5, 0.35);
+}
+/* Read aloud, never shown: the status line screen readers announce. */
+#status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
